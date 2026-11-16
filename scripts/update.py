@@ -18,7 +18,7 @@ from urllib.robotparser import RobotFileParser
 import requests
 
 from scripts.history import collect_history
-from scripts.parsers import discover_volleyball_world_japan_match_urls, normalize, parse_article, parse_profile_image, parse_profiles, parse_roster, parse_mixed_seedlist, parse_mixed_status_roster, parse_calendar, parse_jva_calendar, parse_jva_final_standings, parse_jva_teams, parse_volleyball_world_final_standings, parse_volleyball_world_match, parse_volleyball_world_teams, safe_url, soup_body, stable_id
+from scripts.parsers import discover_volleyball_world_japan_match_urls, normalize, parse_article, parse_profile_image, parse_profiles, parse_roster, parse_individual_roster, parse_mixed_seedlist, parse_mixed_status_roster, parse_calendar, parse_jva_calendar, parse_jva_final_standings, parse_jva_teams, parse_volleyball_world_final_standings, parse_volleyball_world_match, parse_volleyball_world_teams, safe_url, soup_body, stable_id
 
 ROOT = Path(__file__).resolve().parents[1]
 UA = 'BeachNote/1.0 (+https://github.com/misoclub-apps/mc-beach-volleyball; local periodic index)'
@@ -564,6 +564,27 @@ def run(args):
                     team['sourceUrl'] = doc['url'] + f'#page={team["page"]}'
                     team['checkedAt'] = fetcher.records[doc['url']]['checkedAt']
                 event['entries'].extend(teams)
+                doc['parsed'] = True
+            for source in config.get('individualRosters', []):
+                if source['eventUrl'] != url:
+                    continue
+                doc = next((d for d in event['documents'] if d['url'] == source['documentUrl']), None)
+                if not doc:
+                    raise ValueError(f'公式記事の最新個人戦名簿リンクを確認できません: {source["documentUrl"]}')
+                if pdf_count >= config['maxPdfs']:
+                    raise ValueError('個人戦名簿のPDF取得上限を超えました')
+                pdf_count += 1
+                entries, problems = parse_individual_roster(fetcher.get(doc['url']), source['gender'])
+                entered = sum(entry['status'] == 'entered' for entry in entries)
+                reserves = sum(entry['status'] == 'reserve' for entry in entries)
+                if problems or entered != source['expectedEntered'] or reserves != source['expectedReserves']:
+                    raise ValueError(f'個人戦名簿を確認してください: {doc["url"]} '
+                                     f'{entered}人・補欠{reserves}人 / {problems}')
+                for entry in entries:
+                    entry['sourceUrl'] = doc['url'] + f'#page={entry["page"]}'
+                    entry['checkedAt'] = fetcher.records[doc['url']]['checkedAt']
+                event['entries'].extend(entries)
+                doc['kind'] = 'entry'
                 doc['parsed'] = True
             if event['id'] in overrides.get('entries', {}):
                 event['entries'] = overrides['entries'][event['id']]

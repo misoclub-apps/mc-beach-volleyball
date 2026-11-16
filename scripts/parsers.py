@@ -528,3 +528,45 @@ def parse_roster(data, gender):
         issues.append('対応する2人制の名簿テーブルがありません。公式資料で確認してください')
     # Reject the whole roster on any ambiguity: no silent partial publication.
     return (teams if not issues else []), issues
+
+
+def parse_individual_roster(data, gender):
+    """Read an explicitly labelled JBV single-player entry list, including reserves."""
+    entries, issues = [], []
+    expected_division = '男子の部' if gender == 'men' else '女子の部'
+    with pdfplumber.open(io.BytesIO(data)) as pdf:
+        for pageno, page in enumerate(pdf.pages, 1):
+            text = page.extract_text() or ''
+            if '参加選手リスト' not in text or expected_division not in text:
+                issues.append(f'{pageno}ページ: 個人戦の参加選手・男女区分を確認してください')
+                continue
+            tables = page.extract_tables()
+            if len(tables) != 1 or len(tables[0]) < 3 or tables[0][1][:2] != ['NO', '選手名']:
+                issues.append(f'{pageno}ページ: 個人戦名簿の表形式を確認してください')
+                continue
+            for row in tables[0][2:]:
+                if len(row) < 2:
+                    issues.append(f'{pageno}ページ: 個人戦名簿の行を確認してください')
+                    continue
+                marker = unicodedata.normalize('NFKC', (row[0] or '').strip())
+                name = re.sub(r'\s+', ' ', row[1] or '').strip()
+                if marker != '補欠' and not re.fullmatch(r'\d{1,3}', marker):
+                    issues.append(f'{pageno}ページ: 個人戦名簿の番号を確認してください: {marker}')
+                    continue
+                if not name or re.search(r'\d|氏名|選手名', name):
+                    issues.append(f'{pageno}ページ: 個人戦名簿の選手名を確認してください: {marker}')
+                    continue
+                entry = {'names': [name], 'gender': gender,
+                         'status': 'reserve' if marker == '補欠' else 'entered', 'page': pageno}
+                if marker != '補欠':
+                    entry['number'] = int(marker)
+                entries.append(entry)
+    numbers = sorted(entry['number'] for entry in entries if entry['status'] == 'entered')
+    if numbers != list(range(1, len(numbers) + 1)):
+        issues.append('個人戦名簿の確定選手番号が連続していません')
+    names = [normalize(entry['names'][0]) for entry in entries]
+    if len(names) != len(set(names)):
+        issues.append('個人戦名簿に同一選手が複数行あります')
+    if not entries:
+        issues.append('個人戦の参加選手を確認できません')
+    return (entries if not issues else []), issues

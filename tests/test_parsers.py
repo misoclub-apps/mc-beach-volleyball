@@ -1,11 +1,45 @@
 import io
 import unittest
 from unittest.mock import patch, MagicMock
-from scripts.parsers import dates_from_label, parse_article, parse_calendar, parse_profile_image, parse_profiles, parse_roster, parse_mixed_seedlist, parse_mixed_status_roster, parse_jva_calendar, parse_jva_final_standings, parse_jva_teams, parse_volleyball_world_final_standings, parse_volleyball_world_match, parse_volleyball_world_teams, normalize
+from scripts.parsers import dates_from_label, parse_article, parse_calendar, parse_profile_image, parse_profiles, parse_roster, parse_individual_roster, parse_mixed_seedlist, parse_mixed_status_roster, parse_jva_calendar, parse_jva_final_standings, parse_jva_teams, parse_volleyball_world_final_standings, parse_volleyball_world_match, parse_volleyball_world_teams, normalize
 from scripts.update import apply_event_overrides, apply_result_reviews, compile_players, match_volleyball_world_standings, merge_volleyball_world_entries, one_month_after, result_followup, retain_unresolved_events, validate
 
 
 class ParsersTest(unittest.TestCase):
+    def test_individual_roster_keeps_confirmed_players_and_reserves_separate(self):
+        page = MagicMock()
+        page.extract_text.return_value = '参加選手リスト 男子の部'
+        page.extract_tables.return_value = [[
+            ['男子の部', None], ['NO', '選手名'],
+            ['1', '辻 琉斗'], ['2', '有住 玲央'], ['補欠', '福澤 大心']]]
+        pdf = MagicMock()
+        pdf.pages = [page]
+        with patch('scripts.parsers.pdfplumber.open') as opened:
+            opened.return_value.__enter__.return_value = pdf
+            entries, issues = parse_individual_roster(b'%PDF-mock', 'men')
+        self.assertEqual(issues, [])
+        self.assertEqual([entry['names'] for entry in entries],
+                         [['辻 琉斗'], ['有住 玲央'], ['福澤 大心']])
+        self.assertEqual([entry['status'] for entry in entries],
+                         ['entered', 'entered', 'reserve'])
+
+    def test_individual_roster_rejects_wrong_division_and_duplicate_players(self):
+        page = MagicMock()
+        page.extract_text.return_value = '参加選手リスト 女子の部'
+        page.extract_tables.return_value = [[
+            ['女子の部', None], ['NO', '選手名'],
+            ['1', '原 麗姫'], ['2', '原麗姫']]]
+        pdf = MagicMock()
+        pdf.pages = [page]
+        with patch('scripts.parsers.pdfplumber.open') as opened:
+            opened.return_value.__enter__.return_value = pdf
+            entries, issues = parse_individual_roster(b'%PDF-mock', 'women')
+            self.assertEqual(entries, [])
+            self.assertIn('同一選手', ' '.join(issues))
+            entries, issues = parse_individual_roster(b'%PDF-mock', 'men')
+            self.assertEqual(entries, [])
+            self.assertIn('男女区分', ' '.join(issues))
+
     def test_profile_photo_comes_from_official_player_card(self):
         html = '''<dl><dt><a href="woman/sakai.html"><img src="img/woman/sakai_w.jpg"></a></dt>
         <dd><a href="woman/sakai.html">酒井春海<br><span>Harumi Sakai</span></a></dd></dl>'''

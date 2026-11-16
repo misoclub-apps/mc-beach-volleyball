@@ -141,7 +141,7 @@ function appearanceCard({ event, entry }, playerId) {
   );
   const member = partner
     ? `<p class="partner"><span>ペア</span><a href="#player/${partner.id}">${h(partner.name)} ↗</a></p>`
-    : '<p class="partner">個人順位</p>';
+    : `<p class="partner">${entry.status === "completed" ? "個人順位" : "個人戦"}</p>`;
   const result =
     entry.status === "completed"
       ? `<div class="appearance-result${entry.rank === 1 ? " is-winner" : ""}"><span>最終順位</span><strong>${h(entry.resultLabel)}</strong></div>`
@@ -154,7 +154,8 @@ function playerPage(id) {
   const p = data.players.find((p) => p.id === id);
   if (!p) return notFound();
   const all = appearances(data, id);
-  const plans = all.filter((a) => isUpcoming(a.event));
+  const plans = all.filter((a) => isUpcoming(a.event) && a.entry.status === "entered");
+  const reserves = all.filter((a) => isUpcoming(a.event) && a.entry.status === "reserve");
   const results = all
     .filter((a) => ["completed", "resultPending", "resultUnavailable"].includes(a.entry.status))
     .sort((a, b) => b.event.endDate.localeCompare(a.event.endDate));
@@ -164,7 +165,7 @@ function playerPage(id) {
       !["completed", "resultPending", "resultUnavailable"].includes(a.entry.status),
   );
   document.title = `${p.name}の出場予定・大会結果 | BEACH NOTE`;
-  main.innerHTML = `<a class="back-link" href="#players">← 選手一覧へ</a><section class="profile-heading"><div class="profile-identity">${portrait(p, true)}<div><p class="eyebrow">${genderName(p.gender)} / PLAYER NOTE</p><h1>${h(p.name)}</h1><p class="roman">${h(p.roman)}</p></div></div><div class="profile-actions">${favorite(p)}${p.profileUrl ? external(p.profileUrl, "公式プロフィール") : ""}</div></section><div class="profile-layout"><section><div class="section-heading"><h2>これからの出場予定</h2><span>${plans.length} 大会</span></div>${plans.length ? plans.map((a) => appearanceCard(a, id)).join("") : empty("公開された出場予定はありません", '<p>名簿公開前の大会や未収録の大会に出場する場合もあります。</p><a class="button" href="#events">大会カレンダーへ</a>')}<section class="past-results" aria-labelledby="past-results-heading"><div class="section-heading"><h2 id="past-results-heading">過去の大会結果</h2><span>${results.length} 大会</span></div>${results.length ? results.map((a) => appearanceCard(a, id)).join("") : empty("収録済みの結果はありません", "<p>今後、確認できた公式結果を追加していきます。</p>")}</section>${ended.length ? `<details class="past"><summary>取得済みの終了・中止大会（${ended.length}件）</summary>${ended.map((a) => appearanceCard(a, id)).join("")}</details>` : ""}</section><aside class="note-panel"><p class="eyebrow">ABOUT THIS NOTE</p><h2>公式発表を、<br>そのまま手がかりに。</h2><p>掲載名簿に名前のある大会をまとめています。出場変更や当日の予定は公式情報でご確認ください。</p><p>補欠は「出場予定」と分けて表示しています。</p><p class="small-label">最終取得<br>${stamp(data.checkedAt || data.generatedAt)}</p></aside></div>`;
+  main.innerHTML = `<a class="back-link" href="#players">← 選手一覧へ</a><section class="profile-heading"><div class="profile-identity">${portrait(p, true)}<div><p class="eyebrow">${genderName(p.gender)} / PLAYER NOTE</p><h1>${h(p.name)}</h1><p class="roman">${h(p.roman)}</p></div></div><div class="profile-actions">${favorite(p)}${p.profileUrl ? external(p.profileUrl, "公式プロフィール") : ""}</div></section><div class="profile-layout"><section><div class="section-heading"><h2>これからの出場予定</h2><span>${plans.length} 大会</span></div>${plans.length ? plans.map((a) => appearanceCard(a, id)).join("") : empty("公開された出場予定はありません", '<p>名簿公開前の大会や未収録の大会に出場する場合もあります。</p><a class="button" href="#events">大会カレンダーへ</a>')}${reserves.length ? `<section class="reserve-entries"><div class="section-heading"><h2>補欠登録</h2><span>${reserves.length} 大会</span></div>${reserves.map((a) => appearanceCard(a, id)).join("")}</section>` : ""}<section class="past-results" aria-labelledby="past-results-heading"><div class="section-heading"><h2 id="past-results-heading">過去の大会結果</h2><span>${results.length} 大会</span></div>${results.length ? results.map((a) => appearanceCard(a, id)).join("") : empty("収録済みの結果はありません", "<p>今後、確認できた公式結果を追加していきます。</p>")}</section>${ended.length ? `<details class="past"><summary>取得済みの終了・中止大会（${ended.length}件）</summary>${ended.map((a) => appearanceCard(a, id)).join("")}</details>` : ""}</section><aside class="note-panel"><p class="eyebrow">ABOUT THIS NOTE</p><h2>公式発表を、<br>そのまま手がかりに。</h2><p>掲載名簿に名前のある大会をまとめています。出場変更や当日の予定は公式情報でご確認ください。</p><p>補欠は「出場予定」と分けて表示しています。</p><p class="small-label">最終取得<br>${stamp(data.checkedAt || data.generatedAt)}</p></aside></div>`;
 }
 
 function eventsPage() {

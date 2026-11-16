@@ -39,6 +39,10 @@
   ],
   "htmlRosters": [
     {
+      "eventUrl": "https://www.jva.or.jp/beach_international/2026/bpt2026/itapema/",
+      "url": "https://www.jva.or.jp/beach_international/2026/bpt2026/itapema/"
+    },
+    {
       "eventUrl": "https://www.jva.or.jp/beach_international/2026/ioc-oca2026/",
       "url": "https://www.jva.or.jp/beach_international/2026/ioc-oca2026/?entry=member"
     },
@@ -1365,6 +1369,22 @@
       "eventUrl": "https://www.jbv.jp/news/entry-2517.html",
       "documentUrl": "https://www.jbv.jp/news/2025/JBVChallengerseries2026_2027_entrylist20261031.pdf",
       "expectedPairs": 39
+    }
+  ],
+  "individualRosters": [
+    {
+      "eventUrl": "https://www.jbv.jp/news/entry-2519.html",
+      "documentUrl": "https://www.jbv.jp/news/2025/BVT3_championship_men_20261114.pdf",
+      "gender": "men",
+      "expectedEntered": 16,
+      "expectedReserves": 10
+    },
+    {
+      "eventUrl": "https://www.jbv.jp/news/entry-2519.html",
+      "documentUrl": "https://www.jbv.jp/news/2025/BVT3_championship_women_20261114.pdf",
+      "gender": "women",
+      "expectedEntered": 16,
+      "expectedReserves": 6
     }
   ],
   "htmlResults": [

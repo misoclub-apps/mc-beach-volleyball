@@ -219,6 +219,22 @@ test("スマホでも次回大会カードと公式プロフィール画像を�
   expect(photoBox.height / photoBox.width).toBeCloseTo(1.5, 1);
 });
 
+test("U20個人戦の確定選手と補欠を選手ページで分けて表示する", async ({ page }) => {
+  const event = snapshot.events.find((item) => item.id === "e-333f422c85b282");
+  const entered = snapshot.players.find((player) => player.name === "辻 琉斗");
+  const reserve = snapshot.players.find((player) => player.name === "福澤 大心");
+  await page.setViewportSize({ width: 375, height: 900 });
+  await page.goto(`/#event/${event.id}`);
+  await expect(page.locator(".team")).toHaveCount(48);
+  await page.goto(`/#player/${entered.id}`);
+  await expect(page.locator(".appearance").filter({ hasText: event.name })).toContainText("個人戦");
+  await expect(page.locator(".reserve-entries")).toHaveCount(0);
+  await page.goto(`/#player/${reserve.id}`);
+  await expect(page.locator(".reserve-entries .appearance")).toContainText(event.name);
+  await expect(page.locator(".reserve-entries .appearance")).toContainText("リザーブ");
+  await expect(page.locator(".profile-layout > section > .section-heading").first()).toContainText("0 大会");
+});
+
 test("通信失敗の回復案内", async ({ page }) => {
   await page.route("**/data/beach.json", (route) => route.abort());
   await page.goto("/");
