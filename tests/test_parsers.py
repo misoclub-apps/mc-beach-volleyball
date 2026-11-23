@@ -6,6 +6,14 @@ from scripts.update import apply_event_overrides, apply_result_reviews, compile_
 
 
 class ParsersTest(unittest.TestCase):
+    def test_jbv_tournament_announcement_with_explicit_date(self):
+        html = '''<main><h2>第2回TOYOTA KBトーナメント【チャレンジャー】＜12/5＞</h2>
+        <div class="release_entry"><p>開催日／2026年12月5日（土）</p>
+        <p>会場／衣浦工場内ビーチバレーコート</p></div></main>'''
+        event = parse_article(html, 'https://www.jbv.jp/schedule/entry-2538.html', 2026)
+        self.assertEqual(event['startDate'], '2026-12-05')
+        self.assertEqual(event['name'], '第2回TOYOTA KBトーナメント【チャレンジャー】')
+
     def test_individual_roster_keeps_confirmed_players_and_reserves_separate(self):
         page = MagicMock()
         page.extract_text.return_value = '参加選手リスト 男子の部'
@@ -39,6 +47,20 @@ class ParsersTest(unittest.TestCase):
             entries, issues = parse_individual_roster(b'%PDF-mock', 'men')
             self.assertEqual(entries, [])
             self.assertIn('男女区分', ' '.join(issues))
+
+    def test_individual_seeding_list_keeps_reserves_separate(self):
+        page = MagicMock()
+        page.extract_text.return_value = 'シーディングリスト 男子の部'
+        page.extract_tables.return_value = [[
+            ['男子の部', None], ['NO', '選手名'],
+            ['1', '辻 琉斗'], ['補欠', '福澤 大心']]]
+        pdf = MagicMock()
+        pdf.pages = [page]
+        with patch('scripts.parsers.pdfplumber.open') as opened:
+            opened.return_value.__enter__.return_value = pdf
+            entries, issues = parse_individual_roster(b'%PDF-mock', 'men')
+        self.assertEqual(issues, [])
+        self.assertEqual([entry['status'] for entry in entries], ['entered', 'reserve'])
 
     def test_profile_photo_comes_from_official_player_card(self):
         html = '''<dl><dt><a href="woman/sakai.html"><img src="img/woman/sakai_w.jpg"></a></dt>

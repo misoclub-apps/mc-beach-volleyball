@@ -108,7 +108,7 @@ def parse_article(html, url, year):
             date_label += ' / ' + ' / '.join(extra)
     venue = next((re.split(r'[／/:：]', x, maxsplit=1)[-1].strip() for x in lines
                   if re.match(r'^[◆●■\s]*(会\s*場|開催会\s*場|開催地)[／/:：]', x)), '')
-    if not date_label or not re.search(r'大会|カップ|選手権|シリーズ|キング|オープン|杯|CUP|OPEN', title, re.I):
+    if not date_label or not re.search(r'大会|カップ|選手権|シリーズ|キング|トーナメント|オープン|杯|CUP|OPEN', title, re.I):
         return None
     start, end = dates_from_label(date_label, year)
     explicit_dates = re.findall(r'20\d{2}年\d{1,2}月\d{1,2}日', unicodedata.normalize('NFKC', date_label))
@@ -537,7 +537,7 @@ def parse_individual_roster(data, gender):
     with pdfplumber.open(io.BytesIO(data)) as pdf:
         for pageno, page in enumerate(pdf.pages, 1):
             text = page.extract_text() or ''
-            if '参加選手リスト' not in text or expected_division not in text:
+            if not any(label in text for label in ('参加選手リスト', 'シーディングリスト')) or expected_division not in text:
                 issues.append(f'{pageno}ページ: 個人戦の参加選手・男女区分を確認してください')
                 continue
             tables = page.extract_tables()

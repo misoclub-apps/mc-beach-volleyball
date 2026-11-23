@@ -68,5 +68,29 @@
     }
   },
   "entries": {},
+  "resultReviews": {
+    "e-33105953ce97ff": {
+      "status": "closed",
+      "reviewedAt": "2026-11-23",
+      "reason": "11月23日時点の公式結果PDF全2ページを目視照合。名簿にある5ペアの順位は掲載されず、公式大会記事と年間予定にも別の確定順位資料がないため、最終順位を確認できない。",
+      "sources": [
+        "https://www.jbv.jp/news/entry-2516.html",
+        "https://www.jbv.jp/news/2025/BVT3_shinmaiko_result_day1_20261017.pdf",
+        "https://www.jbv.jp/news/2025/BVT3_shinmaiko_seedlist_day1_20261016.pdf",
+        "https://www.jbv.jp/convention/2026/underage.html"
+      ]
+    },
+    "e-b070c3f4a56f36": {
+      "status": "closed",
+      "reviewedAt": "2026-11-23",
+      "reason": "11月23日時点の公式結果PDF全2ページを目視照合。名簿にある1ペアの順位は掲載されず、公式大会記事と年間予定にも別の確定順位資料がないため、最終順位を確認できない。",
+      "sources": [
+        "https://www.jbv.jp/news/entry-2516.html",
+        "https://www.jbv.jp/news/2025/BVT3_shinmaiko_result_day2_20261018.pdf",
+        "https://www.jbv.jp/news/2025/BVT3_shinmaiko_seedlist_day2_20261016.pdf",
+        "https://www.jbv.jp/convention/2026/underage.html"
+      ]
+    }
+  },
   "ignoredPages": []
 }

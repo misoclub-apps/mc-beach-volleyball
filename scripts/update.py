@@ -518,7 +518,11 @@ def run(args):
                 continue
             if not event['startDate']:
                 issues.append({'url': url, 'kind': 'date', 'message': '開催日の解析を確認してください'})
+            individual_sources = [source for source in config.get('individualRosters', [])
+                                  if source['eventUrl'] == url]
             for gender in ('men', 'women'):
+                if any(source['gender'] == gender for source in individual_sources):
+                    continue
                 docs = [d for d in event['documents'] if d['kind'] in ('entry', 'seed') and d['gender'] == gender]
                 # Latest file date takes priority; seed wins on equal date. Never fall back
                 # to an older roster after the current roster failed validation.
@@ -565,9 +569,7 @@ def run(args):
                     team['checkedAt'] = fetcher.records[doc['url']]['checkedAt']
                 event['entries'].extend(teams)
                 doc['parsed'] = True
-            for source in config.get('individualRosters', []):
-                if source['eventUrl'] != url:
-                    continue
+            for source in individual_sources:
                 doc = next((d for d in event['documents'] if d['url'] == source['documentUrl']), None)
                 if not doc:
                     raise ValueError(f'公式記事の最新個人戦名簿リンクを確認できません: {source["documentUrl"]}')
@@ -733,6 +735,8 @@ def run(args):
                           if event['id'] in closed_result_ids}
     history, history_pdfs = collect_history(fetcher, config, as_of, closed_result_urls)
     for result_event in history:
+        result_event['id'] = overrides.get('eventIds', {}).get(
+            result_event['sourceUrl'], result_event['id'])
         existing_index = next((i for i, event in enumerate(events)
                                if event['sourceUrl'] == result_event['sourceUrl']), None)
         if existing_index is None:

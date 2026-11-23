@@ -124,7 +124,7 @@ test("一部の順位が判読できない大会も選手と大会の導線を�
   await page.goto("/#event/e-33105953ce97ff");
   const unresolved = page.locator(".team").filter({ hasText: "田中 悠人" });
   await expect(unresolved.getByRole("link", { name: "石原 瑛太" })).toBeVisible();
-  await expect(unresolved.getByText("順位確認中", { exact: true })).toBeVisible();
+  await expect(unresolved.getByText("最終順位未確認", { exact: true })).toBeVisible();
   await expect(page.locator(".team").getByText("1位", { exact: true })).toHaveCount(2);
 });
 
@@ -230,8 +230,8 @@ test("U20個人戦の確定選手と補欠を選手ページで分けて表示�
   await expect(page.locator(".appearance").filter({ hasText: event.name })).toContainText("個人戦");
   await expect(page.locator(".reserve-entries")).toHaveCount(0);
   await page.goto(`/#player/${reserve.id}`);
-  await expect(page.locator(".reserve-entries .appearance")).toContainText(event.name);
-  await expect(page.locator(".reserve-entries .appearance")).toContainText("リザーブ");
+  await page.locator("details.past summary").click();
+  await expect(page.locator("details.past .appearance").filter({ hasText: event.name })).toContainText("リザーブ");
   await expect(page.locator(".profile-layout > section > .section-heading").first()).toContainText("0 大会");
 });
 

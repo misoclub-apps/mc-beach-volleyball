@@ -1279,6 +1279,28 @@
         "coverage": "公式結果表の男女順位を収録。"
       },
       {
+        "url": "https://www.jbv.jp/news/entry-2517.html",
+        "name": "チャレンジャーシリーズ2026/2027 川崎大会第５戦",
+        "category": "JBVc",
+        "startDate": "2026-11-01",
+        "endDate": "2026-11-01",
+        "dateLabel": "2026-11-01",
+        "venue": "神奈川県川崎市・川崎マリエンビーチバレーコート",
+        "documents": [
+          {
+            "url": "https://www.jbv.jp/news/2025/JBVChallengerseries2026_2027_result_20261101.pdf",
+            "label": "男女結果・最終順位（11月2日更新）",
+            "gender": null,
+            "parser": "jbv-ranking"
+          }
+        ],
+        "pageUrl": "https://www.jbv.jp/news/entry-2517.html",
+        "matchText": "チャレンジャーシリーズ2026/2027 川崎大会第5戦",
+        "requireDocumentLinks": true,
+        "expectedPairs": 39,
+        "coverage": "公式最終順位表に掲載された男女39ペアを収録。"
+      },
+      {
         "url": "https://www.jbv.jp/news/entry-2516.html#day-1",
         "name": "U20東海／新舞子大会（1日目）",
         "category": "BVT3",
@@ -1374,14 +1396,14 @@
   "individualRosters": [
     {
       "eventUrl": "https://www.jbv.jp/news/entry-2519.html",
-      "documentUrl": "https://www.jbv.jp/news/2025/BVT3_championship_men_20261114.pdf",
+      "documentUrl": "https://www.jbv.jp/news/2025/BVT3_championship_men_seed_20261120.pdf",
       "gender": "men",
       "expectedEntered": 16,
       "expectedReserves": 10
     },
     {
       "eventUrl": "https://www.jbv.jp/news/entry-2519.html",
-      "documentUrl": "https://www.jbv.jp/news/2025/BVT3_championship_women_20261114.pdf",
+      "documentUrl": "https://www.jbv.jp/news/2025/BVT3_championship_women_seed_20261120.pdf",
       "gender": "women",
       "expectedEntered": 16,
       "expectedReserves": 6
