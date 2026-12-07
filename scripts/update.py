@@ -84,7 +84,7 @@ class Fetcher:
                 else:
                     response.raise_for_status()
                     if response.status_code != 200:
-                        raise ValueError(f'未対応HTTP応答 {response.status_code}: {url}')
+                        raise requests.HTTPError(f'未対応HTTP応答 {response.status_code}: {url}', response=response)
                     chunks, size = [], 0
                     for chunk in response.iter_content(65536):
                         size += len(chunk)
@@ -221,12 +221,26 @@ def validate(dataset):
             if entry['status'] == 'completed' and (not isinstance(entry.get('rank'), int) or entry['rank'] < 1 or not entry.get('resultLabel')):
                 raise ValueError('最終順位が不正です')
             if not entry.get('sourceUrl'):
-                raise ValueError('出典のない参加情報')
+                raise ValueError(f'出典のない参加情報: {e["id"]} / {entry.get("status")} / {entry.get("playerIds")}')
         for match in e.get('matches', []):
             if match['home']['countryCode'] != 'JPN' and match['away']['countryCode'] != 'JPN':
                 raise ValueError('日本が関係しない国際試合です')
             if not match.get('sourceUrl') or not match.get('id'):
                 raise ValueError('出典のない国際試合です')
+
+
+def merge_history_entries(result_event, pending_event):
+    """Keep official roster links when a final table omits or replaces a player."""
+    completed_genders = {entry['gender'] for entry in result_event['entries']}
+    ranked = {(entry['gender'], tuple(normalize(name) for name in entry['names']))
+              for entry in result_event['entries'] if entry['status'] == 'completed'}
+    result_event['entries'].extend(
+        entry for entry in pending_event['entries']
+        if entry['gender'] not in completed_genders
+        or (entry['gender'], tuple(normalize(name) for name in entry['names'])) not in ranked
+    )
+    if any(entry['status'] == 'resultPending' for entry in result_event['entries']):
+        result_event['entryStatus'] = 'resultPending'
 
 
 def apply_event_overrides(event, overrides):
@@ -490,6 +504,7 @@ def run(args):
     }
     retained_past_urls = (
         set(config.get('retainPastEvents', []))
+        | {source['eventUrl'] for source in config.get('individualRosters', [])}
         | {url for url in old_by_url if url.split('#', 1)[0] not in history_urls}
     )
     fetcher = Fetcher(config['requestIntervalSeconds'], args.offline, config['allowedHosts'],
@@ -729,32 +744,27 @@ def run(args):
         event['documents'].append({'url': source['url'], 'label': '公式記事で確認した順位', 'kind': 'result', 'gender': source['gender']})
     collect_volleyball_world(events, fetcher, config, profiles, overrides.get('aliases', {}), issues, as_of,
                              overrides.get('resultReviews', {}))
-    closed_result_ids = {event_id for event_id, review in overrides.get('resultReviews', {}).items()
-                         if review.get('status') == 'closed'}
-    closed_result_urls = {event['sourceUrl'] for event in events + (old['events'] if old else [])
-                          if event['id'] in closed_result_ids}
-    history, history_pdfs = collect_history(fetcher, config, as_of, closed_result_urls)
+    # Closed reviews stop the search for missing ranks, but verified final tables
+    # still need parsing so their published placements remain in the dataset.
+    history, history_pdfs = collect_history(fetcher, config, as_of)
     for result_event in history:
         result_event['id'] = overrides.get('eventIds', {}).get(
             result_event['sourceUrl'], result_event['id'])
         existing_index = next((i for i, event in enumerate(events)
                                if event['sourceUrl'] == result_event['sourceUrl']), None)
+        pending_event = events[existing_index] if existing_index is not None else None
+        if pending_event:
+            result_event['venue'] = result_event.get('venue') or pending_event.get('venue', '')
+            merge_history_entries(result_event, pending_event)
+            known_documents = {document['url'] for document in result_event['documents']}
+            result_event['documents'].extend(
+                document for document in pending_event['documents']
+                if document['url'] not in known_documents and document['kind'] != 'result'
+            )
         if existing_index is None:
             events.append(result_event)
-            continue
-        pending_event = events[existing_index]
-        result_event['venue'] = result_event.get('venue') or pending_event.get('venue', '')
-        completed_genders = {entry['gender'] for entry in result_event['entries']}
-        result_event['entries'].extend(
-            entry for entry in pending_event['entries']
-            if entry['gender'] not in completed_genders
-        )
-        known_documents = {document['url'] for document in result_event['documents']}
-        result_event['documents'].extend(
-            document for document in pending_event['documents']
-            if document['url'] not in known_documents and document['kind'] != 'result'
-        )
-        events[existing_index] = result_event
+        else:
+            events[existing_index] = result_event
     retain_unresolved_events(
         events,
         old['events'] if old else [],

@@ -46,6 +46,16 @@ class FetcherRetryTests(unittest.TestCase):
                     fetcher.get('https://example.com/missing')
             self.assertEqual(fetcher.session.get.call_count, 1)
 
+    def test_robots_redirect_is_recorded_without_following_target(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fetcher = self.fetcher(temp)
+            fetcher.session.get = MagicMock(return_value=response(302))
+            with patch('scripts.update.time.sleep'):
+                fetcher.check_robots()
+            self.assertEqual(fetcher.session.get.call_count, 1)
+            self.assertEqual(fetcher.robots, {})
+            self.assertIn('302', fetcher.warnings[0])
+
     def test_stops_after_five_retries(self):
         with tempfile.TemporaryDirectory() as temp:
             fetcher = self.fetcher(temp, retries=5)

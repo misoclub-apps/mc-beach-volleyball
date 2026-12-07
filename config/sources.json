@@ -253,6 +253,27 @@
     ],
     "directEvents": [
       {
+        "url": "https://www.jbv.jp/news/entry-2519.html",
+        "name": "アンダーエイジU20チャンピオンシップ川崎大会",
+        "category": "BVT3",
+        "startDate": "2026-11-21",
+        "endDate": "2026-11-22",
+        "dateLabel": "2026年11月21日（土）～22日（日）",
+        "venue": "神奈川県川崎市・川崎マリエン",
+        "documents": [
+          {
+            "url": "https://www.jbv.jp/news/2025/BVT3_championship_result_20261122.pdf",
+            "label": "男女結果・最終順位（11月22日掲載）",
+            "gender": null,
+            "parser": "jbv-ranking"
+          }
+        ],
+        "matchText": "アンダーエイジU20チャンピオンシップ川崎大会",
+        "requireDocumentLinks": true,
+        "expectedPairs": 32,
+        "coverage": "公式最終順位表に掲載された男子16人・女子16人を収録。公式名簿と順位表の差異は順位未確認として残す。"
+      },
+      {
         "url": "https://www.jbv.jp/news/entry-2318.html",
         "name": "相馬市長杯サテライト相馬",
         "category": "BVT2",

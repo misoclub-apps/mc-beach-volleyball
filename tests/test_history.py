@@ -2,9 +2,27 @@ import unittest
 from unittest.mock import MagicMock, patch
 from bs4 import BeautifulSoup
 from scripts.history import collect_history, parse_jbv_rankings, parse_results, verify_direct_result_links
+from scripts.update import merge_history_entries
 
 
 class HistoryTests(unittest.TestCase):
+    def test_final_table_preserves_unranked_roster_and_reserves(self):
+        result = {'entries': [
+            {'gender': 'women', 'names': ['選手 甲'], 'status': 'completed', 'rank': 1},
+            {'gender': 'women', 'names': ['選手 乙'], 'status': 'completed', 'rank': 2},
+        ], 'entryStatus': 'published'}
+        roster = {'entries': [
+            {'gender': 'women', 'names': ['選手 甲'], 'status': 'resultPending'},
+            {'gender': 'women', 'names': ['選手 丙'], 'status': 'resultPending'},
+            {'gender': 'women', 'names': ['選手 乙'], 'status': 'reserve'},
+            {'gender': 'women', 'names': ['選手 丁'], 'status': 'reserve'},
+        ]}
+        merge_history_entries(result, roster)
+        self.assertEqual([(e['names'][0], e['status']) for e in result['entries']], [
+            ('選手 甲', 'completed'), ('選手 乙', 'completed'),
+            ('選手 丙', 'resultPending'), ('選手 丁', 'reserve')])
+        self.assertEqual(result['entryStatus'], 'resultPending')
+
     def test_closed_result_is_not_fetched_again(self):
         fetcher = MagicMock()
         fetcher.get.return_value = b'<main></main>'

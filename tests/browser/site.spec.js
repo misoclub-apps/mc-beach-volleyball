@@ -227,7 +227,7 @@ test("U20個人戦の確定選手と補欠を選手ページで分けて表示�
   await page.goto(`/#event/${event.id}`);
   await expect(page.locator(".team")).toHaveCount(48);
   await page.goto(`/#player/${entered.id}`);
-  await expect(page.locator(".appearance").filter({ hasText: event.name })).toContainText("個人戦");
+  await expect(page.locator(".past-results .appearance").filter({ hasText: event.name })).toContainText("1位");
   await expect(page.locator(".reserve-entries")).toHaveCount(0);
   await page.goto(`/#player/${reserve.id}`);
   await page.locator("details.past summary").click();

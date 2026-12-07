@@ -17,6 +17,7 @@
     "辰巳遼": "辰巳 遼"
   },
   "eventIds": {
+    "https://www.jbv.jp/news/entry-2544.html": "e-9d8b57a38810b6",
     "https://www.jbv.jp/news/entry-2519.html": "e-333f422c85b282",
     "https://www.jva.or.jp/beach_international/2026/avc2026/suma/": "e-56b0c135bf8a94",
     "https://www.jva.or.jp/beach_international/2026/ioc-yog2026/76809/": "e-80b578a3c2a2e7",
@@ -77,6 +78,17 @@
   },
   "entries": {},
   "resultReviews": {
+    "e-88cb918f9f721a": {
+      "status": "closed",
+      "reviewedAt": "2026-12-07",
+      "reason": "公式男子シード表に福嶋晃介／西村晃一を確認。12月7日時点の男子最終順位PDF全2ページを目視照合し、試合結果面には氏名がある一方、最終順位面には掲載されていない。追加のルーザートーナメント結果PDFと公式記事にも同ペアの最終順位がないため、順位を確認できない。",
+      "sources": [
+        "https://www.jbv.jp/news/entry-2493.html",
+        "https://www.jbv.jp/news/2025/BVT2_soma_seedlist_men_20260920.pdf",
+        "https://www.jbv.jp/news/2025/BVT2_soma_result_men_20260927.pdf",
+        "https://www.jbv.jp/news/2025/BVT2_SOMA_loserTournament_result_20261005.pdf"
+      ]
+    },
     "e-33105953ce97ff": {
       "status": "closed",
       "reviewedAt": "2026-11-23",
