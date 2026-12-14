@@ -22,6 +22,14 @@
     "https://www.jva.or.jp/beach_international/2026/"
   ],
   "extraPages": [],
+  "registrationRosters": [
+    {
+      "eventUrl": "https://www.jbv.jp/news/entry-2544.html",
+      "url": "https://www.jbv.jp/register/etc/ichiran.php",
+      "formEvent": "g1",
+      "eventLabel": "JBVチャレンジャーシリーズ2026川崎大会第6戦 - エントリー"
+    }
+  ],
   "retainPastEvents": ["https://www.jbv.jp/news/entry-2493.html"],
   "reviewPages": [
     "https://www.jva.or.jp/beach_domestic/2026/",

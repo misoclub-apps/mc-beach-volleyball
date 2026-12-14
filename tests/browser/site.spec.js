@@ -232,7 +232,16 @@ test("U20個人戦の確定選手と補欠を選手ページで分けて表示�
   await page.goto(`/#player/${reserve.id}`);
   await page.locator("details.past summary").click();
   await expect(page.locator("details.past .appearance").filter({ hasText: event.name })).toContainText("リザーブ");
-  await expect(page.locator(".profile-layout > section > .section-heading").first()).toContainText("0 大会");
+  await expect(page.locator(".profile-layout > section > .appearance").filter({ hasText: event.name })).toHaveCount(0);
+});
+
+test("川崎チャレンジャー公式エントリーから選手と大会を辿れる", async ({ page }) => {
+  const event = snapshot.events.find((item) => item.id === "e-9d8b57a38810b6");
+  const player = snapshot.players.find((item) => item.name === "酒井春海");
+  await page.goto(`/#player/${player.id}`);
+  await expect(page.locator(".profile-layout")).toContainText(event.name);
+  await page.goto(`/#event/${event.id}`);
+  await expect(page.locator(".team").filter({ hasText: "酒井春海" })).toContainText("櫻井 いづみ");
 });
 
 test("通信失敗の回復案内", async ({ page }) => {

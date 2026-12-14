@@ -18,7 +18,7 @@ from urllib.robotparser import RobotFileParser
 import requests
 
 from scripts.history import collect_history
-from scripts.parsers import discover_volleyball_world_japan_match_urls, normalize, parse_article, parse_profile_image, parse_profiles, parse_roster, parse_individual_roster, parse_mixed_seedlist, parse_mixed_status_roster, parse_calendar, parse_jva_calendar, parse_jva_final_standings, parse_jva_teams, parse_volleyball_world_final_standings, parse_volleyball_world_match, parse_volleyball_world_teams, safe_url, soup_body, stable_id
+from scripts.parsers import discover_volleyball_world_japan_match_urls, normalize, parse_article, parse_profile_image, parse_profiles, parse_roster, parse_individual_roster, parse_mixed_seedlist, parse_mixed_status_roster, parse_registration_roster, parse_calendar, parse_jva_calendar, parse_jva_final_standings, parse_jva_teams, parse_volleyball_world_final_standings, parse_volleyball_world_match, parse_volleyball_world_teams, safe_url, soup_body, stable_id
 
 ROOT = Path(__file__).resolve().parents[1]
 UA = 'BeachNote/1.0 (+https://github.com/misoclub-apps/mc-beach-volleyball; local periodic index)'
@@ -52,13 +52,14 @@ class Fetcher:
         path = self.cache / key
         return path.read_bytes() if path.exists() else None
 
-    def get(self, url, robots=False):
+    def get(self, url, robots=False, form=None):
         parts = urlparse(url)
         if parts.scheme != 'https' or parts.hostname not in self.allowed_hosts:
             raise ValueError(f'取得対象外のURL: {url}')
         if not robots and parts.hostname in self.robots and not self.robots[parts.hostname].can_fetch(UA, url):
             raise ValueError(f'robots.txtで取得禁止: {url}')
-        key = hashlib.sha256(url.encode()).hexdigest()
+        cache_identity = url if form is None else url + '\nPOST ' + json.dumps(form, sort_keys=True, ensure_ascii=False)
+        key = hashlib.sha256(cache_identity.encode()).hexdigest()
         path, meta_path = self.cache / key, self.cache / (key + '.json')
         meta = json.loads(meta_path.read_text()) if meta_path.exists() else {}
         if self.offline:
@@ -67,7 +68,7 @@ class Fetcher:
             self.records[url] = meta
             return path.read_bytes()
         headers = {}
-        if path.exists():
+        if path.exists() and form is None:
             for field, header in [('etag', 'If-None-Match'), ('lastModified', 'If-Modified-Since')]:
                 if meta.get(field):
                     headers[header] = meta[field]
@@ -77,8 +78,12 @@ class Fetcher:
             response = None
             try:
                 # Never follow a redirect to an unconfigured external/private host.
-                response = self.session.get(url, headers=headers, timeout=(10, 40),
-                                            allow_redirects=False, stream=True)
+                request = self.session.get if form is None else self.session.post
+                options = {'headers': headers, 'timeout': (10, 40),
+                           'allow_redirects': False, 'stream': True}
+                if form is not None:
+                    options['data'] = form
+                response = request(url, **options)
                 if response.status_code == 304 and path.exists():
                     data = path.read_bytes()
                 else:
@@ -301,6 +306,8 @@ def collect_volleyball_world(events, fetcher, config, profiles, aliases, issues,
             for team in teams:
                 for english, japanese in zip(team.pop('englishNames', []), team['names']):
                     all_aliases.setdefault(english, japanese)
+                team['sourceUrl'] = source['eventUrl']
+                team['checkedAt'] = fetcher.records[source['eventUrl']]['checkedAt']
             jva_rosters[source['eventUrl']] = teams
         except Exception as error:
             issues.append({'url': source['eventUrl'], 'kind': 'external', 'message': str(error)})
@@ -603,6 +610,28 @@ def run(args):
                 event['entries'].extend(entries)
                 doc['kind'] = 'entry'
                 doc['parsed'] = True
+            registration_source = next((source for source in config.get('registrationRosters', [])
+                                        if source['eventUrl'] == url), None)
+            if registration_source and not is_past and not event['entries']:
+                for gender, sex in (('men', '男'), ('women', '女')):
+                    try:
+                        form = {'gname': registration_source['formEvent'], 'Player1_Sex': sex}
+                        data = fetcher.get(registration_source['url'], form=form)
+                        teams, problems = parse_registration_roster(
+                            data, gender, registration_source['eventLabel'])
+                        for message in problems:
+                            issues.append({'url': registration_source['url'], 'eventId': event['id'],
+                                           'kind': 'roster', 'message': f'{sex}: {message}'})
+                        for team in teams:
+                            team['sourceUrl'] = registration_source['url']
+                            team['checkedAt'] = fetcher.records[registration_source['url']]['checkedAt']
+                        event['entries'].extend(teams)
+                    except Exception as error:
+                        event['entryStatus'] = 'review'
+                        issues.append({'url': registration_source['url'], 'eventId': event['id'],
+                                       'kind': 'fetch', 'message': f'{sex}: {error}'})
+                event.setdefault('relatedSources', []).append({
+                    'url': registration_source['url'], 'label': 'JBV公式エントリー状況'})
             if event['id'] in overrides.get('entries', {}):
                 event['entries'] = overrides['entries'][event['id']]
                 event['entryStatus'] = 'manual'

@@ -65,6 +65,20 @@ class FetcherRetryTests(unittest.TestCase):
                     fetcher.get('https://example.com/unavailable')
             self.assertEqual(fetcher.session.get.call_count, 6)
 
+    def test_post_display_uses_separate_cache_and_offline_copy(self):
+        with tempfile.TemporaryDirectory() as temp:
+            fetcher = self.fetcher(temp)
+            fetcher.session.post = MagicMock(side_effect=[response(200, b'men'), response(200, b'women')])
+            url = 'https://example.com/entries'
+            male = {'gname': 'g1', 'Player1_Sex': '男'}
+            female = {'gname': 'g1', 'Player1_Sex': '女'}
+            with patch('scripts.update.time.sleep'):
+                self.assertEqual(fetcher.get(url, form=male), b'men')
+                self.assertEqual(fetcher.get(url, form=female), b'women')
+            fetcher.offline = True
+            self.assertEqual(fetcher.get(url, form=male), b'men')
+            self.assertEqual(fetcher.get(url, form=female), b'women')
+
 
 if __name__ == '__main__':
     unittest.main()

@@ -445,6 +445,55 @@ def parse_mixed_seedlist(data):
     return (teams if not problems else []), problems
 
 
+def parse_registration_roster(data, gender, event_label):
+    """Read the public JBV entry-status display, excluding conflicting pair registrations."""
+    soup = BeautifulSoup(data, 'html.parser')
+    option = soup.select_one('select[name="gname"] option[selected]')
+    selected = soup.select_one('input[name="Player1_Sex"][checked]')
+    table = soup.select_one('table.formbox3')
+    sex = '女' if gender == 'women' else '男'
+    if (not option or normalize(option.get_text(' ', strip=True)) != normalize(event_label)
+            or not selected or selected.get('value') != sex or not table):
+        raise ValueError('公式エントリー表示の大会名・性別・表を確認できません')
+    headings = [cell.get_text(' ', strip=True) for cell in table.select('tr:first-child th')]
+    if headings != ['選手1', '所属', '選手2', '所属', '登録日']:
+        raise ValueError('公式エントリー表の列構成が変わりました')
+    pairs, problems = {}, []
+    for row in table.select('tr')[1:]:
+        cells = row.find_all('td', recursive=False)
+        if len(cells) == 1 and cells[0].get('colspan') == '5':
+            continue  # Unnamed underage / wild-card placeholders are not players.
+        if len(cells) != 5:
+            problems.append('予期しないエントリー行があります')
+            continue
+        names = [re.sub(r'\s+', ' ', cells[i].get_text(' ', strip=True)).strip() for i in (0, 2)]
+        date_text = cells[4].get_text(' ', strip=True)
+        try:
+            date.fromisoformat(date_text)
+        except ValueError:
+            problems.append('登録日の形式が不明な行があります')
+            continue
+        if not all(names) or normalize(names[0]) == normalize(names[1]):
+            problems.append('選手名が空欄または重複する行があります')
+            continue
+        key = tuple(sorted(normalize(name) for name in names))
+        if key not in pairs or date_text >= pairs[key][0]:
+            pairs[key] = (date_text, names)
+    partners = {}
+    for key in pairs:
+        for person in key:
+            partners.setdefault(person, set()).add(key)
+    ambiguous = {person for person, teams in partners.items() if len(teams) > 1}
+    if ambiguous:
+        problems.append(f'異なるペアで重複する選手が{len(ambiguous)}人。該当組を保留')
+    teams = [{'names': names, 'gender': gender, 'status': 'entered'}
+             for _, names in pairs.values()
+             if not any(normalize(name) in ambiguous for name in names)]
+    if not teams:
+        raise ValueError('公開可能なエントリー組がありません')
+    return teams, problems
+
+
 def parse_mixed_status_roster(data):
     """Read a two-gender entry list with explicit confirmed/reserve/cancelled rows."""
     teams, problems = [], []
